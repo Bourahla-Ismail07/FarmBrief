@@ -1,11 +1,9 @@
 {
-  "name": "framapi",
+  "name": "farmbrief-api",
   "version": "1.0.0",
-  "description": "express api for the python runtime and the postgress api used by the n8n workflow",
-  "license": "MIT",
-  "author": "Ismail Bourahla",
+  "description": "FarmBrief backend API — farmers, plots, advisory batch orchestration",
+  "main": "src/index.js",
   "type": "module",
-  "main": "index.js",
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js"
