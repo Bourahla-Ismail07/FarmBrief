@@ -1,3 +1,5 @@
 .env.*.local
 /api/node_modules
 /api/package-lock.json
+*.pyc
+*.pyc
