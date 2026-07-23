@@ -1,0 +1,284 @@
+{
+  "name": "FarmBrief Daily Advisory",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Call API run-all",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        40,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4000/api/advisory/run-all",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Split Results",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "results"
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "n5",
+      "name": "Batch Complete",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        760,
+        -140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n6",
+      "name": "Check Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        760,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Groq Phrasing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        -40
+      ],
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $credentials.groqApi.apiKey || 'REPLACE_ME' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"llama-3.1-8b-instant\", messages: [ { role: \"user\", content: `Turn this into ONE short warm sentence in ${$json.language} for a farmer, max 25 words, no jargon: crop=${$json.crop}, irrigation_mm=${$json.irrigation_mm}, status=${$json.irrigation_status}` } ] }) }}",
+        "options": {
+          "timeout": 3000
+        }
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Build Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "jsCode": "const locales = {\n  en: {\n    irrigate_now: \"\\ud83d\\udca7 Water your {crop} today \\u2014 apply about {irrigation_mm}mm.\",\n    hold: \"No irrigation needed for your {crop} today.\",\n    rain_covers_it: \"Rain should cover your {crop}'s water need today.\",\n    advisory_error: \"We couldn't get today's irrigation update for your {crop}. We'll try again tomorrow.\"\n  },\n  fr: {\n    irrigate_now: \"\\ud83d\\udca7 Arrosez vos {crop} aujourd'hui \\u2014 environ {irrigation_mm}mm.\",\n    hold: \"Pas besoin d'arroser vos {crop} aujourd'hui.\",\n    rain_covers_it: \"La pluie devrait suffire pour vos {crop} aujourd'hui.\",\n    advisory_error: \"Impossible d'obtenir la mise a jour pour vos {crop}. Nouvel essai demain.\"\n  },\n  ar: {\n    irrigate_now: \"\\ud83d\\udca7 \\u0627\\u0633\\u0642\\u0650 {crop} \\u0627\\u0644\\u064a\\u0648\\u0645 \\u2014 \\u0628\\u0645\\u0639\\u062f\\u0644 {irrigation_mm} \\u0645\\u0644\\u0645 \\u062a\\u0642\\u0631\\u064a\\u0628\\u064b\\u0627.\",\n    hold: \"\\u0644\\u0627 \\u062d\\u0627\\u062c\\u0629 \\u0644\\u0633\\u0642\\u064a {crop} \\u0627\\u0644\\u064a\\u0648\\u0645.\",\n    rain_covers_it: \"\\u0645\\u0646 \\u0627\\u0644\\u0645\\u062a\\u0648\\u0642\\u0639 \\u0623\\u0646 \\u064a\\u0643\\u0641\\u064a \\u0627\\u0644\\u0645\\u0637\\u0631 \\u0627\\u062d\\u062a\\u064a\\u0627\\u062c {crop} \\u0627\\u0644\\u064a\\u0648\\u0645.\",\n    advisory_error: \"\\u062a\\u0639\\u0630\\u0631 \\u0627\\u0644\\u062d\\u0635\\u0648\\u0644 \\u0639\\u0644\\u0649 \\u062a\\u062d\\u062f\\u064a\\u062b \\u0627\\u0644\\u0631\\u064a \\u0627\\u0644\\u064a\\u0648\\u0645 \\u0644\\u0640 {crop}. \\u0633\\u0646\\u0639\\u064a\\u062f \\u0627\\u0644\\u0645\\u062d\\u0627\\u0648\\u0644\\u0629 \\u063a\\u062f\\u064b\\u0627.\"\n  }\n};\n\nconst original = $('Loop').item.json;\nconst lang = locales[original.language] ? original.language : 'en';\nlet text;\n\nif (original.status === 'success' && $json.choices && $json.choices[0] && $json.choices[0].message) {\n  text = $json.choices[0].message.content.trim();\n} else if (original.status === 'success') {\n  const tpl = locales[lang][original.irrigation_status] || locales[lang].hold;\n  text = tpl.replace('{crop}', original.crop).replace('{irrigation_mm}', original.irrigation_mm);\n} else {\n  const tpl = locales[lang].advisory_error;\n  text = tpl.replace('{crop}', original.crop);\n}\n\nreturn [{ json: { ...original, message_text: text } }];\n"
+      }
+    },
+    {
+      "id": "n9",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1480,
+        60
+      ],
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "={{ $json.message_text }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Call API run-all",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call API run-all": {
+      "main": [
+        [
+          {
+            "node": "Split Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Results": {
+      "main": [
+        [
+          {
+            "node": "Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop": {
+      "main": [
+        [
+          {
+            "node": "Batch Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Success": {
+      "main": [
+        [
+          {
+            "node": "Groq Phrasing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Phrasing": {
+      "main": [
+        [
+          {
+            "node": "Build Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Message": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram": {
+      "main": [
+        [
+          {
+            "node": "Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
