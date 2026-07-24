@@ -10,6 +10,13 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env.development.local')
 
 const { Pool } = pg;
 
+// pg's default type parser converts Postgres DATE columns (OID 1082)
+// into JS Date objects, which then serialize to full UTC timestamps
+// like "2026-05-01T00:00:00.000Z" on JSON.stringify — a mismatch with
+// the engine's expected "YYYY-MM-DD" string, and a source of off-by-one
+// day bugs depending on local timezone. Return the raw string instead.
+pg.types.setTypeParser(1082, (val) => val);
+
 export const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
 });
