@@ -1,0 +1,238 @@
+{
+  "name": "FarmBrief Telegram Account Linking",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ]
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Parse Start Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const message = $json.message || {};\nconst chatId = message.chat ? message.chat.id : null;\nconst text = (message.text || '').trim();\n\nlet code = null;\nif (text.startsWith('/start ')) {\n  code = text.split(' ')[1] || null;\n}\n\nreturn [{ json: { chat_id: chatId, code } }];\n"
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Has Code",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond1",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Link Account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        -60
+      ],
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:4000/api/farmers/link-telegram",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ linking_code: $json.code, telegram_chat_id: String($json.chat_id) }) }}",
+        "options": {
+          "timeout": 3000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "n5",
+      "name": "No Code Reply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "chat_id",
+              "type": "number",
+              "value": "={{ $json.chat_id }}"
+            },
+            {
+              "id": "a2",
+              "name": "reply_text",
+              "type": "string",
+              "value": "Please use the signup link from the FarmBrief website to connect your account."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Build Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        -60
+      ],
+      "parameters": {
+        "jsCode": "const original = $('Parse Start Command').item.json;\nconst resp = $json;\n\nlet reply;\nif (resp.status === 'success') {\n  reply = `You're all set! You'll get a Telegram message every morning with today's irrigation number for your crop.`;\n} else if (resp.code === 'NO_PLOTS_YET') {\n  reply = `Almost there \\u2014 add your first crop on the FarmBrief signup page first, then tap this link again.`;\n} else if (resp.code === 'INVALID_LINKING_CODE') {\n  reply = `This link doesn't look right. Please use the link from the FarmBrief signup page.`;\n} else {\n  reply = `Something went wrong connecting your account. Please try the link again in a moment.`;\n}\n\nreturn [{ json: { chat_id: original.chat_id, reply_text: reply } }];\n"
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.reply_text }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Start Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Start Command": {
+      "main": [
+        [
+          {
+            "node": "Has Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Code": {
+      "main": [
+        [
+          {
+            "node": "Link Account",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Code Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link Account": {
+      "main": [
+        [
+          {
+            "node": "Build Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Code Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
