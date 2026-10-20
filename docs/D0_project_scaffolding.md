@@ -4,6 +4,14 @@
 **Depends on:** nothing
 **Required by:** D1, D2, D3
 
+**Status:** Step 3 below originally assumed n8n would run via Docker
+locally. In practice, running n8n directly via `npm` (`n8n start
+--tunnel`) turned out simpler for solo local dev and is what's
+actually in use — see `02_Implementation_Guide.md` §8. A production
+`docker-compose.yml` exists at the project root (bundling Postgres,
+engine, API, and n8n together) but is for eventual VPS deployment, not
+local dev — see `01_System_Architecture.md` §6.
+
 ---
 
 ## 1. Purpose
@@ -25,13 +33,16 @@ flowchart LR
 ## 2. Scope
 
 **In scope:** empty-but-correctly-wired folder structure, Postgres
-instance provisioned, n8n running locally via Docker.
+instance provisioned, n8n runnable locally.
 
 **Out of scope:** any actual engine/API/automation logic (D1–D3).
 
 ---
 
 ## 3. Final Structure
+
+*(Current, including D04/D05 additions — see
+`02_Implementation_Guide.md` §1 for the fully up-to-date layout.)*
 
 ```
 farmbrief/
@@ -40,7 +51,11 @@ farmbrief/
 │   └── src/
 │       ├── routes/
 │       └── db/
+├── farmbrief-web/
 ├── automation/
+├── docs/
+├── docker-compose.yml
+├── LICENSE
 ├── .env.example
 └── README.md
 ```
@@ -52,28 +67,34 @@ farmbrief/
 ### Step 1 (Human — terminal)
 ```bash
 mkdir farmbrief && cd farmbrief
-mkdir -p engine api/src/routes api/src/db automation
+mkdir -p engine api/src/routes api/src/db automation docs
 ```
 
 ### Step 2 (Human — 5 min signup)
-- Create a free Postgres instance on Supabase or Neon. Save the
-  connection string.
+- Create a free Postgres instance on Supabase or Neon (or install
+  Postgres locally). Save the connection string.
 - Create a Telegram bot via @BotFather, save the bot token.
 - (Optional, can defer to D3) Create a free Groq API key.
 
 ### Step 3 (Human — terminal)
 ```bash
-cd automation
-docker compose up  # after D3 provides docker-compose.yml, or a
-                    # minimal placeholder now: `docker run -it --rm
-                    # -p 5678:5678 n8nio/n8n` works as a quick check
+npm install -g n8n
+n8n start --tunnel
 ```
+`--tunnel` is required, not optional, once you build the Telegram
+account-linking workflow (D05) — Telegram refuses to register a
+`localhost` webhook. It's not needed for the daily-advisory workflow
+(D3) alone, which only sends outbound messages, but set it up now to
+avoid a surprise later.
 
 ### Step 4 (Claude, in a chat — writes config content for you to paste)
 Ask a chat (this README attached) to generate:
 - `.env.example` content for all three layers.
-- `api/package.json` with `express`, `pg`, `dotenv`, `nodemon` as deps.
+- `api/package.json` with `express`, `pg`, `dotenv`, `nodemon`, `cors`, `axios` as deps.
 - `engine/requirements.txt` with `fastapi`, `uvicorn`, `httpx`.
+
+The chat writes the exact file **content**; you paste it into the
+real files at the paths above.
 
 ### Step 5 (Human — sanity check)
 Confirm you can reach: the Postgres instance (`psql` or a GUI client),
@@ -84,9 +105,9 @@ recent enough (Node 18+, Python 3.10+).
 
 ## 5. Assets Required
 
-- Free Postgres account (Supabase/Neon).
+- Free Postgres account (Supabase/Neon), or a local Postgres install.
 - Telegram account + BotFather bot token.
-- Docker installed locally.
+- Node.js (for both the API and n8n itself, since n8n is npm-installed).
 
 ---
 
@@ -113,4 +134,6 @@ recent enough (Node 18+, Python 3.10+).
 - D2 is the first deliverable that touches the Postgres connection
   string from Step 2.
 - D3 is the first deliverable that touches the Telegram token and
-  n8n's real workflow (not just the placeholder container check).
+  n8n's real workflow.
+- D04/D05 later reuse the same Postgres instance and Telegram bot —
+  no new provisioning needed, just a migration and a second workflow.

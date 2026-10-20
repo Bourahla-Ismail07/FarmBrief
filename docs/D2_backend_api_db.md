@@ -4,6 +4,14 @@
 **Depends on:** D0, D1 (calls the engine over HTTP)
 **Required by:** D3 (n8n calls this daily)
 
+**Status:** the schema and `POST/GET /api/farmers` contract below were
+extended by `D04_backend_farmer_selfservice_and_stats.md` —
+`telegram_chat_id` is now nullable, `linking_code` and
+`telegram_linked_at` were added, and `GET /api/farmers` (list-all) is
+now real. This doc still accurately describes `plots`,
+`advisory_history`, and the `run-all` batch endpoint, which D04 left
+untouched — read D04 alongside this one, not instead of it.
+
 ---
 
 ## 1. Purpose

@@ -1,8 +1,11 @@
 # FarmBrief — Brand & Product Concept
 
-**Status:** MVP definition
+**Status:** Original MVP definition (D0–D3, Telegram-only, admin-entry
+only) is fully built. D04–D05 then extended this with farmer
+self-service signup and an admin dashboard — see the note in §9 for
+exactly what that changed vs. this doc's original scope.
 **Companion docs:** `01_System_Architecture.md`, `02_Implementation_Guide.md`,
-`D0`–`D3` deliverable READMEs.
+`D0`–`D05` deliverable READMEs.
 
 ---
 
@@ -80,10 +83,19 @@ irrigation number — and does it reliably.
   tool" positioning with the co-op/NGO buyer.
 - **Telegram message format (the actual daily product surface):**
   short, 2–3 lines, one emoji max (💧), no walls of text.
+- **Brand assets** (logo animation, product walkthrough video, mark)
+  live in `docs/brand/` and are surfaced in the project root
+  `README.md` — selected deliberately (not every generated asset) to
+  match this palette and the "serious tool, not cartoon farm imagery"
+  rule above.
 
 ---
 
 ## 6. What "Done" Looks Like for the MVP
+
+*(Original D0–D3 scope — still the correct description of the daily
+Telegram loop itself; D04/D05 added a signup path around it, not a
+replacement for it.)*
 
 A co-op admin (or a single test farmer) can:
 1. Register a plot (crop, location, planting date, Telegram contact).
@@ -93,12 +105,13 @@ A co-op admin (or a single test farmer) can:
    still get a usable message (template fallback) — never silence,
    never a crash.
 
-That's the whole MVP. No dashboard, no billing, no multi-crop
-disease detection — those are explicitly Phase 2+.
+That's the whole original MVP. No dashboard, no billing, no
+multi-crop disease detection — those (except the dashboard, added in
+D04/D05) remain Phase 2+.
 
 ---
 
-## 7. Monetization (post-MVP, not part of the 1–2hr build)
+## 7. Monetization (post-MVP, not part of the original 1–2hr build)
 
 | Tier | Price | Includes |
 |---|---|---|
@@ -113,26 +126,34 @@ saved — a strong pitch/video narrative).
 
 ---
 
-## 8. Content & Brand Angle (once D0–D3 work)
+## 8. Content & Brand Angle
 
 - Demo video: split-screen of the n8n workflow running + the Telegram
   message arriving on a phone, with a one-line explanation of the
   ET0/Kc math underneath — "this isn't a chatbot guessing, it's the
-  same formula agronomists use."
-- Landing page (Phase 2): problem statement → 10-second demo GIF →
-  "built on FAO-56, the UN's own crop-water-need standard" credibility
-  line → signup.
+  same formula agronomists use." (See `docs/brand/product-launch.mp4`.)
+- Landing page: problem statement → 10-second demo GIF → "built on
+  FAO-56, the UN's own crop-water-need standard" credibility line →
+  signup link (now a real, working `/join` URL as of D05, not a
+  placeholder).
 - The credibility angle (real agronomy formula, not an LLM guess) is
   the differentiator to lead every piece of content with.
 
 ---
 
-## 9. Explicit Non-Goals (MVP and near-term)
+## 9. Explicit Non-Goals (updated)
 
 - No soil-moisture sensors / IoT hardware (Phase 3+ at earliest).
 - No AI-generated irrigation *numbers* — the number is always
-  deterministic (see `01_System_Architecture.md` §5).
-- No login/patron/farmer-portal web app in v1 — Telegram bot is the
-  entire product surface.
-- No multi-tenant billing system in v1 — that's Phase 2, after the
+  deterministic (see `01_System_Architecture.md` §2e).
+- No multi-tenant billing system yet — that's still Phase 2, after the
   first paying co-op is lined up.
+- **Superseded by D04/D05:** this doc originally said "no login/
+  patron/farmer-portal web app in v1 — Telegram bot is the entire
+  product surface." That's no longer accurate — a lightweight
+  self-service signup flow and admin dashboard now exist. Telegram
+  remains the entire **daily product surface** (the recurring message
+  a farmer actually interacts with); the web app is onboarding +
+  admin visibility only, not a replacement channel. **Admin
+  authentication is still missing** and is the top item before any
+  real launch — see `01_System_Architecture.md` §7.

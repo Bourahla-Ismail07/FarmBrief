@@ -2,7 +2,14 @@
 
 **Layer:** n8n workflow
 **Depends on:** D0, D2 (calls the batch endpoint)
-**Required by:** nothing — this is the final MVP layer
+**Required by:** nothing — this was the final layer of the original MVP
+
+**Status:** as of D05, a **second, independent** n8n workflow
+(`telegram_linking_workflow.json`) exists alongside the one described
+here, for account linking rather than daily delivery — see
+`D05_frontend_farmer_onboarding_and_admin.md` §6. This doc is still
+accurate for the daily-advisory workflow specifically; it does not
+cover the linking workflow.
 
 ---
 
