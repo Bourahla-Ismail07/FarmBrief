@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  /* --- FarmBrief brand tokens (00_BRAND_AND_THEME.md) --- */
+  --color-leaf: #2F5233;
+  --color-leaf-light: #3E6B45;
+  --color-soil: #8B5E3C;
+  --color-soil-light: #A97A54;
+  --color-wheat: #F5EFE0;
+  --color-wheat-dim: #ECE3CE;
+  --color-water: #3E7CB1;
+  --color-water-light: #6AA0CB;
+  --color-ink: #23281F;
+  --color-error: #B14A3E;
+
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-wheat);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+/* respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-water);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-soil-light); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
