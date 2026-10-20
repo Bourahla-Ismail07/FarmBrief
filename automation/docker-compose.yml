@@ -1,0 +1,90 @@
+# Production-oriented docker-compose. Bundles the full stack (Postgres,
+# engine, API, n8n) so it can be deployed with one command on a single
+# VPS. This is NOT required for local dev — you already have a working
+# npm/python-based local setup; this exists for when FarmBrief moves
+# off your laptop onto a real, always-on host.
+#
+# IMPORTANT — read before using:
+# Inside this Docker network, containers reach each other by SERVICE
+# NAME, not `localhost`. This is the same class of issue you already
+# hit once with n8n/host.docker.internal, just the mirror-image case:
+#   - api's DATABASE_URL uses host "postgres" (the service name below),
+#     not localhost or 127.0.0.1.
+#   - api's ENGINE_BASE_URL uses "http://engine:8000", not localhost:8000.
+#   - If you containerize n8n too (this file does), its "Call API
+#     run-all" HTTP Request node URL must become
+#     "http://api:4000/api/advisory/run-all" — you will need to edit
+#     that node after importing the workflow, it will NOT work as-is
+#     with the localhost URL from your local dev setup.
+#
+# ALSO IMPORTANT — Telegram webhooks still need a real public HTTPS
+# endpoint. This compose file does not solve that by itself. On a real
+# VPS with a domain, put a reverse proxy (nginx or Caddy) with a TLS
+# cert in front of the n8n service and set WEBHOOK_URL to your real
+# domain. Without that, you're back to needing ngrok/--tunnel even
+# though everything is containerized — Docker doesn't make your
+# server publicly reachable, only a domain + open port + TLS does.
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: farmbrief_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-farmbrief}
+      POSTGRES_DB: farmbrief
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Postgres's official image auto-runs any .sql files placed here,
+      # in filename order, ONLY on first container creation (an empty
+      # data volume). Re-running docker-compose up on an existing
+      # volume will NOT re-apply these — that's expected, matches the
+      # "idempotent but not auto-re-run" nature of the migration itself.
+      - ./api/src/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./api/src/db/002_farmer_selfservice.sql:/docker-entrypoint-initdb.d/02_farmer_selfservice.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U farmbrief_user -d farmbrief"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  engine:
+    build: ./engine
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      engine:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://farmbrief_user:${POSTGRES_PASSWORD:-farmbrief}@postgres:5432/farmbrief
+      ENGINE_BASE_URL: http://engine:8000
+      API_PORT: 4000
+    ports:
+      - "4000:4000"
+
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      - GENERIC_TIMEZONE=${TZ:-UTC}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    ports:
+      - "5678:5678"
+
+volumes:
+  postgres_data:
+  n8n_data:
