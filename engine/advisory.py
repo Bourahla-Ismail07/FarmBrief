@@ -3,17 +3,12 @@ from weather_client import get_weather, WeatherUnavailableError
 from et0 import compute_et0
 from kc_table import get_kc
 
-# Rough day-count thresholds per growth stage — same set for every crop
-# for MVP simplicity. Document any change here so D2/D3 don't re-derive it.
 GROWTH_STAGE_DAYS = {
     "initial": (0, 30),
     "mid": (31, 60),
     "late": (61, 9999),
 }
 
-# Fraction of today's rainfall assumed to actually infiltrate and be
-# usable by the crop (vs. runoff/evaporation loss). 0.8 is a standard
-# rough MVP assumption; document here rather than re-deriving in D2/D3.
 EFFECTIVE_RAINFALL_FACTOR = 0.8
 
 
@@ -23,7 +18,7 @@ def get_growth_stage(planting_date: str) -> str:
     days_since_planting = (date.today() - planted).days
 
     if days_since_planting < 0:
-        return "initial"  # planted in the future / bad data -> safest default
+        return "initial"  
 
     for stage, (low, high) in GROWTH_STAGE_DAYS.items():
         if low <= days_since_planting <= high:
@@ -42,7 +37,7 @@ def get_irrigation_advisory(crop: str, lat: float, lon: float, planting_date: st
         et0 = compute_et0(tmax, tmin, tmean, lat, day_of_year)
         kc = get_kc(crop, stage)
 
-        crop_water_need = et0 * kc          # <-- this is "the need"
+        crop_water_need = et0 * kc          
         effective_rainfall = precip_today * EFFECTIVE_RAINFALL_FACTOR
         irrigation_mm = max(0, round(crop_water_need - effective_rainfall, 1))
 

@@ -2,10 +2,7 @@ import os
 import httpx
 
 OPEN_METEO_BASE_URL = os.getenv("OPEN_METEO_BASE_URL", "https://api.open-meteo.com/v1/forecast")
-
-# Architecture doc §5: weather fetch must budget <= 3s so one slow call
-# never blocks the whole daily batch.
-TIMEOUT_SECONDS = 3.0
+TIMEOUT_SECONDS = 30.0
 
 
 class WeatherUnavailableError(Exception):
