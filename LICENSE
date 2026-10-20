@@ -1,0 +1,24 @@
+Copyright (c) 2026 Bourahla Ismail Ahemd Abdelaziz. All Rights Reserved.
+
+This software and associated documentation files (the "Software") are
+the proprietary property of the copyright holder. No part of the
+Software may be copied, modified, distributed, sublicensed, or used to
+create derivative works, in whole or in part, without the prior
+written permission of the copyright holder.
+
+The Software is provided "as is", without warranty of any kind,
+express or implied, including but not limited to the warranties of
+merchantability, fitness for a particular purpose, and
+noninfringement. In no event shall the copyright holder be liable for
+any claim, damages, or other liability arising from, out of, or in
+connection with the Software or the use or other dealings in the
+Software.
+
+---
+
+Note: this project uses the FAO-56 Hargreaves reference
+evapotranspiration formula and crop coefficient (Kc) values published
+by the UN Food and Agriculture Organization. These underlying
+agronomic formulas and public-domain reference values are not
+proprietary to this project — only this specific implementation,
+codebase, and product are covered by the above copyright.
